@@ -130,11 +130,11 @@ TARGET_VERSION="${DETECTED_VER}"
 
 if [[ "${MODE}" == "mock" ]]; then
     info "Step 3: Creating mock Antigravity archive for offline pipeline testing..."
-    MOCK_DIR="${TEST_TMP}/mock_pkg/Antigravity-linux-x64"
+    MOCK_DIR="${TEST_TMP}/mock_pkg/Antigravity-x64"
     mkdir -p "${MOCK_DIR}/resources"
     
-    # Create mock antigravity executable
-    cat << 'MOCK_BIN' > "${MOCK_DIR}/antigravity"
+    # Create mock antigravity-app executable (upstream name since 2.42.0)
+    cat << 'MOCK_BIN' > "${MOCK_DIR}/antigravity-app"
 #!/bin/bash
 if [[ "$*" == *"--version"* ]]; then
     echo "Antigravity 2.12.2-mock"
@@ -143,7 +143,7 @@ fi
 echo "Mock Google Antigravity 2 launched successfully with args: $*"
 exit 0
 MOCK_BIN
-    chmod +x "${MOCK_DIR}/antigravity"
+    chmod +x "${MOCK_DIR}/antigravity-app"
 
     # Create mock chrome-sandbox
     touch "${MOCK_DIR}/chrome-sandbox"
@@ -151,7 +151,7 @@ MOCK_BIN
 
     # Package mock tarball
     TARGET_TARBALL="${TEST_TMP}/mock-Antigravity.tar.gz"
-    tar -czf "${TARGET_TARBALL}" -C "${TEST_TMP}/mock_pkg" Antigravity-linux-x64
+    tar -czf "${TARGET_TARBALL}" -C "${TEST_TMP}/mock_pkg" Antigravity-x64
     TARGET_VERSION="2.12.2-mock"
     pass "Mock archive created at ${TARGET_TARBALL}"
 
