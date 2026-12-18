@@ -162,20 +162,26 @@ EXTRACT_DIR="${WORK_DIR}/extracted"
 mkdir -p "${EXTRACT_DIR}"
 tar -xzf "${TAR_FILE}" -C "${EXTRACT_DIR}"
 
-# Find directory containing the antigravity binary
-BINARY_LOC="$(find "${EXTRACT_DIR}" -type f -name "antigravity" -perm -111 | head -n 1)"
+# Find directory containing the antigravity binary. Upstream renamed it from
+# "antigravity" to "antigravity-app" in 2.42.0; accept either.
+BINARY_LOC=""
+for candidate in antigravity antigravity-app; do
+    BINARY_LOC="$(find "${EXTRACT_DIR}" -type f -name "${candidate}" -perm -111 | head -n 1)"
+    [[ -n "${BINARY_LOC}" ]] && break
+done
 if [[ -z "${BINARY_LOC}" ]]; then
-    BINARY_LOC="$(find "${EXTRACT_DIR}" -type f -iname "antigravity" | head -n 1)"
+    BINARY_LOC="$(find "${EXTRACT_DIR}" -type f \( -iname "antigravity" -o -iname "antigravity-app" \) | head -n 1)"
 fi
 
 if [[ -z "${BINARY_LOC}" ]]; then
-    echo "Error: Failed to find 'antigravity' executable in extracted archive." >&2
+    echo "Error: Failed to find 'antigravity' or 'antigravity-app' executable in extracted archive." >&2
     ls -laR "${EXTRACT_DIR}" >&2
     exit 1
 fi
 
 APP_SOURCE_DIR="$(dirname "${BINARY_LOC}")"
-echo "==> Application files located at: ${APP_SOURCE_DIR}"
+BINARY_NAME="$(basename "${BINARY_LOC}")"
+echo "==> Application files located at: ${APP_SOURCE_DIR} (binary: ${BINARY_NAME})"
 
 # ----------------------------------------------------
 # 2. Assemble AppDir
@@ -188,7 +194,12 @@ mkdir -p "${APPDIR}/usr/share/icons/hicolor/256x256/apps"
 
 # Copy entire application package into /opt/antigravity
 cp -a "${APP_SOURCE_DIR}/." "${APPDIR}/opt/antigravity/"
-chmod +x "${APPDIR}/opt/antigravity/antigravity"
+chmod +x "${APPDIR}/opt/antigravity/${BINARY_NAME}"
+
+# Keep a stable opt/antigravity/antigravity entry point regardless of upstream's name
+if [[ "${BINARY_NAME}" != "antigravity" ]]; then
+    ln -sf "${BINARY_NAME}" "${APPDIR}/opt/antigravity/antigravity"
+fi
 
 # Create symlinks in /usr/bin/antigravity and AppDir root
 ln -sf "../opt/antigravity/antigravity" "${APPDIR}/usr/bin/antigravity"
