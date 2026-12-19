@@ -209,12 +209,11 @@ else
     pass "AppImage file exists and is executable"
 
     # Check embedded update info
-    if command -v strings >/dev/null 2>&1; then
-        if strings "${APPIMAGE_FILE}" | grep -q "gh-releases-zsync|test-owner|test-repo|latest"; then
-            pass "Embedded AppImage update information verified (gh-releases-zsync)"
-        else
-            warn "Could not find expected gh-releases-zsync string in AppImage binary"
-        fi
+    # (grep the file directly: piping strings into grep -q trips pipefail via SIGPIPE)
+    if grep -aqF "gh-releases-zsync|test-owner|test-repo|latest" "${APPIMAGE_FILE}"; then
+        pass "Embedded AppImage update information verified (gh-releases-zsync)"
+    else
+        warn "Could not find expected gh-releases-zsync string in AppImage binary"
     fi
 
     # Check zsync file
